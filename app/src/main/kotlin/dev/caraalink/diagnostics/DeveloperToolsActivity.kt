@@ -40,34 +40,25 @@ class DeveloperToolsActivity : Activity() {
         }
 
         root.addView(TextView(this).apply {
-            text = "Developer tools"
+            text = "Herramientas de desarrollador"
             setTextColor(Color.parseColor("#F2F5F7"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
             setPadding(0, 0, 0, dp(20))
         })
 
-        root.addView(button("Export latest log") { exportLatestLog() })
-        root.addView(button("Save log to Downloads") { saveLogToDownloads() })
-        root.addView(button("Clear logs") { clearLogs() })
+        root.addView(button("Exportar el último registro") { exportLatestLog() })
+        root.addView(button("Guardar registro en Descargas") { saveLogToDownloads() })
+        root.addView(button("Borrar registros") { clearLogs() })
 
-        root.addView(section("Car Preview: starts (or attaches to) a real Android Auto session on this " +
-            "phone, with decoded video and touch, for testing without the car."))
+        root.addView(section("Vista previa del auto: abre una sesión real de Android Auto en este " +
+            "celular, con video y control táctil, para probar sin el auto."))
 
-        root.addView(button("Car Preview") {
+        root.addView(button("Vista previa del auto") {
             startActivity(Intent(this@DeveloperToolsActivity, dev.caraalink.aa.AaPreviewActivity::class.java))
         })
-        root.addView(button("Connection diagnostics") {
+        root.addView(button("Diagnóstico de conexión") {
             startActivity(Intent(this@DeveloperToolsActivity, ConnectionDiagnosticsActivity::class.java))
         })
-        root.addView(button("Reset support asks") {
-            dev.caraalink.settings.AppSettings.resetSupportAsks(this)
-            Toast.makeText(this, "Support asks reset", Toast.LENGTH_SHORT).show()
-        })
-        root.addView(button("Save car support pages") {
-            saveCarSupportPage(1024, 536, egypt = true) { saveCarSupportPage(768, 1024, egypt = true) {
-                saveCarSupportPage(1024, 536, egypt = false) { saveCarSupportPage(768, 1024, egypt = false) } } }
-        })
-
         setContentView(
             ScrollView(this).apply {
                 addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -80,41 +71,6 @@ class DeveloperToolsActivity : Activity() {
         setTextColor(Color.parseColor("#9AA7B2"))
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         setPadding(0, dp(16), 0, dp(8))
-    }
-
-    /** Renders the car page the way the car gets it (a private virtual display) and saves it to Downloads as a PNG. */
-    private fun saveCarSupportPage(w: Int, h: Int, egypt: Boolean, then: () -> Unit = {}) {
-        val reader = android.media.ImageReader.newInstance(w, h, android.graphics.PixelFormat.RGBA_8888, 2)
-        val dpi = (minOf(w, h) / 720f * 213).toInt()
-        val virtual = getSystemService(android.hardware.display.DisplayManager::class.java)
-            .createVirtualDisplay("car-page-preview", w, h, dpi, reader.surface, 0)
-        val page = dev.caraalink.video.CarStatusPresentation(this, virtual.display, dev.caraalink.video.CarScreen.SUPPORT, onOpenAa = {}, egypt = egypt)
-        page.show()
-        window.decorView.postDelayed({
-            val name = reader.acquireLatestImage()?.use { image ->
-                val plane = image.planes[0]
-                val padded = android.graphics.Bitmap.createBitmap(plane.rowStride / plane.pixelStride, h, android.graphics.Bitmap.Config.ARGB_8888)
-                padded.copyPixelsFromBuffer(plane.buffer)
-                savePng(android.graphics.Bitmap.createBitmap(padded, 0, 0, w, h), "AABridge-car-support-page-${if (egypt) "egypt" else "abroad"}-${w}x$h.png")
-            }
-            page.dismiss()
-            virtual.release()
-            reader.close()
-            Toast.makeText(this, name?.let { "Saved $it to Downloads" } ?: "Car page capture failed", Toast.LENGTH_LONG).show()
-            then()
-        }, 1500)
-    }
-
-    private fun savePng(bitmap: android.graphics.Bitmap, name: String): String? {
-        val values = android.content.ContentValues().apply {
-            put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name)
-            put(android.provider.MediaStore.Downloads.MIME_TYPE, "image/png")
-        }
-        val uri = contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
-        return runCatching {
-            contentResolver.openOutputStream(uri)?.use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-            name
-        }.getOrNull()
     }
 
     private fun button(label: String, onClick: () -> Unit) = MaterialButton(
@@ -145,35 +101,35 @@ class DeveloperToolsActivity : Activity() {
         val logger = DiagnosticLogger(this, "app")
         val file = logger.latestLogFile()
         if (!file.exists() || file.length() == 0L) {
-            Toast.makeText(this, "No logs yet", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Aún no hay registros", Toast.LENGTH_LONG).show()
             return
         }
         Log.i(TAG, "exportLatestLog: sharing ${file.name} (${file.length()} bytes)")
-        Toast.makeText(this, "Sharing ${file.name}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Compartiendo ${file.name}", Toast.LENGTH_SHORT).show()
         startActivity(
             Intent.createChooser(
                 logger.shareFileIntent(file),
-                "Share AA Bridge logs",
+                "Compartir registros de AA Bridge",
             )
         )
     }
 
     private fun clearLogs() {
         DiagnosticLogger.clearAll(this)
-        Toast.makeText(this, "Logs cleared", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Registros borrados", Toast.LENGTH_SHORT).show()
     }
 
     private fun saveLogToDownloads() {
         val logger = DiagnosticLogger(this, "app")
         val file = logger.latestLogFile()
         if (!file.exists() || file.length() == 0L) {
-            Toast.makeText(this, "No logs yet", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Aún no hay registros", Toast.LENGTH_LONG).show()
             return
         }
         val name = logger.saveToDownloads(file)
         Toast.makeText(
             this,
-            if (name != null) "Saved $name to Downloads" else "Save failed",
+            if (name != null) "Se guardó $name en Descargas" else "No se pudo guardar",
             Toast.LENGTH_LONG,
         ).show()
     }

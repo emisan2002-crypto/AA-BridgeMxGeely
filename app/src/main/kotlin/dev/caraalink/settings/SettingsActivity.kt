@@ -34,7 +34,7 @@ class SettingsActivity : AppCompatActivity() {
                 updateDpiSummary()
                 val reconnect = dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged
                 if (reconnect != null) {
-                    Toast.makeText(requireContext(), "Reconnecting Android Auto with the new setting…", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), "Reconectando Android Auto con el nuevo ajuste…", Toast.LENGTH_SHORT).show()
                     reconnect()
                 }
             }
@@ -71,9 +71,9 @@ class SettingsActivity : AppCompatActivity() {
         private fun showCarProfilesDialog() {
             val context = requireContext()
             val profiles = CarProfiles.listProfiles(context)
-            val items = (profiles + "+ Save current settings as...").toTypedArray()
+            val items = (profiles + "+ Guardar los ajustes actuales como…").toTypedArray()
             android.app.AlertDialog.Builder(context)
-                .setTitle("Car profiles")
+                .setTitle("Perfiles de auto")
                 .setItems(items) { _, index ->
                     if (index == profiles.size) {
                         promptSaveProfile()
@@ -81,24 +81,24 @@ class SettingsActivity : AppCompatActivity() {
                         showProfileActionsDialog(profiles[index])
                     }
                 }
-                .setNegativeButton("Close", null)
+                .setNegativeButton("Cerrar", null)
                 .show()
         }
 
         private fun promptSaveProfile() {
             val context = requireContext()
-            val input = android.widget.EditText(context).apply { hint = "e.g. My Car" }
+            val input = android.widget.EditText(context).apply { hint = "Ejemplo: Mi auto" }
             android.app.AlertDialog.Builder(context)
-                .setTitle("Save current settings as")
+                .setTitle("Guardar los ajustes como")
                 .setView(input)
-                .setPositiveButton("Save") { _, _ ->
+                .setPositiveButton("Guardar") { _, _ ->
                     val name = input.text.toString().trim()
                     if (name.isNotEmpty()) {
                         CarProfiles.saveProfile(context, name)
-                        Toast.makeText(context, "Saved \"$name\"", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Se guardó \"$name\"", Toast.LENGTH_SHORT).show()
                     }
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton("Cancelar", null)
                 .show()
         }
 
@@ -106,16 +106,16 @@ class SettingsActivity : AppCompatActivity() {
             val context = requireContext()
             android.app.AlertDialog.Builder(context)
                 .setTitle(name)
-                .setItems(arrayOf("Load", "Delete")) { _, which ->
+                .setItems(arrayOf("Cargar", "Eliminar")) { _, which ->
                     if (which == 0) {
                         CarProfiles.loadProfile(context, name)
-                        Toast.makeText(context, "Loaded \"$name\" -- reconnecting if AA is active", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Se cargó \"$name\"; se reconectará si Android Auto está activo", Toast.LENGTH_SHORT).show()
                     } else {
                         CarProfiles.deleteProfile(context, name)
-                        Toast.makeText(context, "Deleted \"$name\"", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Se eliminó \"$name\"", Toast.LENGTH_SHORT).show()
                     }
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton("Cancelar", null)
                 .show()
         }
 
@@ -132,9 +132,9 @@ class SettingsActivity : AppCompatActivity() {
             val context = requireContext()
             val config = dev.caraalink.aa.AaServiceDiscovery.configFromSettings(context)
             findPreference<androidx.preference.SwitchPreferenceCompat>("video_dpi_auto")?.summary =
-                "Scale density to the chosen resolution (currently sending density=${config.density})"
+                "Calcular según la resolución (densidad actual: ${config.density})"
             findPreference<Preference>("video_dpi_manual")?.summary =
-                "Only used when auto-detect is off (currently sending density=${config.density})"
+                "Solo si la detección automática está desactivada (densidad actual: ${config.density})"
         }
     }
 }

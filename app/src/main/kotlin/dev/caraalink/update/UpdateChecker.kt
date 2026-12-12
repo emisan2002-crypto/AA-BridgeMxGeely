@@ -52,9 +52,9 @@ object UpdateChecker {
             logger(context).log("update check: ${result.exceptionOrNull() ?: outcome ?: "up to date"}")
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 when {
-                    result.isFailure -> if (manual) toast(context, "Update check failed: ${result.exceptionOrNull()?.message}")
+                    result.isFailure -> if (manual) toast(context, "No se pudo buscar actualizaciones: ${result.exceptionOrNull()?.message}")
                     outcome != null -> promptUpdate(context, outcome)
-                    manual -> toast(context, "Already on the latest release")
+                    manual -> toast(context, "Ya tiene la versión más reciente")
                 }
             }
         }, "UpdateChecker").start()
@@ -71,7 +71,7 @@ object UpdateChecker {
         val json = JSONObject(body)
         val tag = json.getString("tag_name").removePrefix("v")
         if (tag == BuildConfig.VERSION_NAME) return null
-        return UpdateInfo("Update available: v$tag", json.getString("html_url"), apkAssetUrl(json))
+        return UpdateInfo("Actualización disponible: v$tag", json.getString("html_url"), apkAssetUrl(json))
     }
 
     /** First `.apk` asset's direct download URL, or null if the release has none attached. */
@@ -119,12 +119,12 @@ object UpdateChecker {
         AlertDialog.Builder(activity)
             .setTitle(info.title)
             .setMessage(
-                if (info.apkUrl != null) "Download and install now?" else "No APK attached to this release -- opening its GitHub page instead.",
+                if (info.apkUrl != null) "¿Descargar e instalar ahora?" else "Esta versión no incluye APK; se abrirá su página de GitHub.",
             )
-            .setPositiveButton("Download") { _, _ ->
+            .setPositiveButton("Descargar") { _, _ ->
                 if (info.apkUrl != null) downloadAndInstall(context, info.apkUrl, info.title) else openPage(context, info.htmlUrl)
             }
-            .setNegativeButton("Later", null)
+            .setNegativeButton("Después", null)
             .show()
     }
 
@@ -146,7 +146,7 @@ object UpdateChecker {
         dest.delete()
         val request = DownloadManager.Request(Uri.parse(apkUrl))
             .setTitle(title)
-            .setDescription("Downloading AA Bridge update")
+            .setDescription("Descargando actualización de AA Bridge")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationUri(Uri.fromFile(dest))
         val manager = context.getSystemService(DownloadManager::class.java)
@@ -156,7 +156,7 @@ object UpdateChecker {
                 if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) != id) return
                 context.unregisterReceiver(this)
                 if (!dest.exists()) {
-                    toast(context, "Update download failed")
+                    toast(context, "No se pudo descargar la actualización")
                     return
                 }
                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", dest)
@@ -181,7 +181,7 @@ object UpdateChecker {
         val manager = context.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "App updates", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL_ID, "Actualizaciones de la app", NotificationManager.IMPORTANCE_DEFAULT),
             )
         }
         // Tapping the notification re-opens the app rather than a browser --
@@ -193,7 +193,7 @@ object UpdateChecker {
             .setSmallIcon(dev.caraalink.R.drawable.ic_stat_bridge)
             .setContentTitle(info.title)
             .setSubText(context.getString(dev.caraalink.R.string.made_by))
-            .setContentText("Tap to download and install")
+            .setContentText("Toque para descargar e instalar")
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .build()

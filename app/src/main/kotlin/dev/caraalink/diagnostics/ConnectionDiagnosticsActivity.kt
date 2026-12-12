@@ -38,7 +38,7 @@ class ConnectionDiagnosticsActivity : Activity() {
             setPadding(pad, pad, pad, pad)
             setBackgroundColor(Color.parseColor("#0E1116"))
             addView(TextView(this@ConnectionDiagnosticsActivity).apply {
-                text = "Connection diagnostics"
+                text = "Diagnóstico de conexión"
                 setTextColor(Color.parseColor("#F2F5F7"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
                 setPadding(0, 0, 0, dp(20))
@@ -64,12 +64,12 @@ class ConnectionDiagnosticsActivity : Activity() {
 
     private fun render(snapshot: ConnectionSnapshot) {
         statusView.text = buildString {
-            appendLine("Phase: ${snapshot.phase}")
-            appendLine("Accessory: ${snapshot.accessoryManufacturer ?: "-"} / ${snapshot.accessoryModel ?: "-"}")
-            appendLine("Bytes read: ${snapshot.bytesRead}")
-            appendLine("Bytes written: ${snapshot.bytesWritten}")
-            appendLine("Reconnect attempts: ${snapshot.reconnectAttempts}")
-            appendLine("Last error: ${snapshot.lastError ?: "-"}")
+            appendLine("Fase: ${snapshot.phase}")
+            appendLine("Accesorio: ${snapshot.accessoryManufacturer ?: "-"} / ${snapshot.accessoryModel ?: "-"}")
+            appendLine("Bytes leídos: ${snapshot.bytesRead}")
+            appendLine("Bytes escritos: ${snapshot.bytesWritten}")
+            appendLine("Intentos de reconexión: ${snapshot.reconnectAttempts}")
+            appendLine("Último error: ${snapshot.lastError ?: "-"}")
         }
     }
 }
