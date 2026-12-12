@@ -16,7 +16,7 @@ object AppSettings {
     enum class UsbRoleOverride { AUTO, FORCE_ACCESSORY, FORCE_HOST }
     enum class AaAudioRoute { BT_PREFERRED, DEVICE_ONLY, PHONE_DIRECT }
     enum class CarOrientation { AUTO, LANDSCAPE, PORTRAIT }
-    enum class AaFillMode { FIT, FILL }
+    enum class AaFillMode { FIT, FILL, STRETCH }
 
     private fun prefs(context: Context) =
         PreferenceManager.getDefaultSharedPreferences(context)
@@ -81,10 +81,25 @@ object AppSettings {
      */
     fun videoDpi(context: Context, width: Int, height: Int): Int {
         if (videoDpiAuto(context)) {
-            return (minOf(width, height) / 720f * 213).toInt().coerceIn(120, 320)
+            val base = minOf(width, height) / 720f * 213
+            return (base * uiScale(context)).toInt().coerceIn(120, 320)
         }
         return manualVideoDpi(context)
     }
+
+    /** Interface size chosen by the driver: scales the automatic density (higher = bigger). */
+    private fun uiScale(context: Context): Float =
+        when (prefs(context).getString("ui_size", "medium")) {
+            "small" -> 0.85f
+            "large" -> 1.2f
+            else -> 1f
+        }
+
+    /** Extra black border, in car pixels, for each edge: left, top, right, bottom. */
+    fun calibration(context: Context): IntArray =
+        CALIBRATION_KEYS.map { prefs(context).getInt(it, 0).coerceIn(0, 150) }.toIntArray()
+
+    val CALIBRATION_KEYS = listOf("cal_left", "cal_top", "cal_right", "cal_bottom")
 
     /** True if the auto-DPI formula is in use; false means a manual value was set. */
     fun videoDpiAuto(context: Context): Boolean = prefs(context).getBoolean("video_dpi_auto", true)
@@ -161,6 +176,7 @@ object AppSettings {
     fun aaFillMode(context: Context): AaFillMode =
         when (prefs(context).getString("aa_fill_mode", "fit")) {
             "fill" -> AaFillMode.FILL
+            "stretch" -> AaFillMode.STRETCH
             else -> AaFillMode.FIT
         }
 

@@ -43,10 +43,12 @@
     <string-array name="aa_fill_mode_entries">
         <item>Ajustar (todo visible, con franjas negras)</item>
         <item>Rellenar (pantalla completa, recorta un poco)</item>
+        <item>Estirar (pantalla completa, sin recorte; puede deformar)</item>
     </string-array>
     <string-array name="aa_fill_mode_values">
         <item>fit</item>
         <item>fill</item>
+        <item>stretch</item>
     </string-array>
 
     <string-array name="aa_audio_route_entries">
@@ -74,5 +76,27 @@
         <item>auto</item>
         <item>accessory</item>
         <item>host</item>
+    </string-array>
+    <string-array name="image_mode_entries">
+        <item>Fluido (720p, 60 cuadros)</item>
+        <item>Equilibrado (720p, 30 cuadros)</item>
+        <item>Nítido (1080p, 30 cuadros)</item>
+        <item>Personalizado</item>
+    </string-array>
+    <string-array name="image_mode_values">
+        <item>smooth</item>
+        <item>balanced</item>
+        <item>sharp</item>
+        <item>custom</item>
+    </string-array>
+    <string-array name="ui_size_entries">
+        <item>Pequeño</item>
+        <item>Mediano</item>
+        <item>Grande</item>
+    </string-array>
+    <string-array name="ui_size_values">
+        <item>small</item>
+        <item>medium</item>
+        <item>large</item>
     </string-array>
 </resources>

@@ -155,8 +155,10 @@ class AaCarPresentation(
             } else {
                 minOf(aw.toFloat() / contentWidth, ah.toFloat() / contentHeight)
             }
-            val w = (videoWidth * scale).toInt()
-            val h = (videoHeight * scale).toInt()
+            val stretch = dev.caraalink.settings.AppSettings.aaFillMode(context) == dev.caraalink.settings.AppSettings.AaFillMode.STRETCH
+            // STRETCH scales each axis on its own, so the content matches the area exactly.
+            val w = (videoWidth * if (stretch) aw.toFloat() / contentWidth else scale).toInt()
+            val h = (videoHeight * if (stretch) ah.toFloat() / contentHeight else scale).toInt()
             val lp = texture.layoutParams as FrameLayout.LayoutParams
             if (lp.width != w || lp.height != h) {
                 lp.width = w
@@ -166,8 +168,39 @@ class AaCarPresentation(
         }
         root.addView(area, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(starting, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        calibratedArea = area
+        applyCalibration()
         dev.caraalink.diagnostics.PerfStats.attachHud(context, root)
         setContentView(root)
+    }
+
+    private var calibratedArea: View? = null
+
+    // Held in a field: SharedPreferences keeps only a weak reference to its listeners.
+    private val calibrationListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key in dev.caraalink.settings.AppSettings.CALIBRATION_KEYS) applyCalibration()
+    }
+
+    /** Moves the picture's edges inward, live, while the driver adjusts them in Settings. */
+    private fun applyCalibration() {
+        val area = calibratedArea ?: return
+        val (left, top, right, bottom) = dev.caraalink.settings.AppSettings.calibration(context)
+        val lp = area.layoutParams as FrameLayout.LayoutParams
+        lp.setMargins(left, top, right, bottom)
+        area.layoutParams = lp
+    }
+
+    override fun onStart() {
+        super.onStart()
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            .registerOnSharedPreferenceChangeListener(calibrationListener)
+        applyCalibration()
+    }
+
+    override fun onStop() {
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            .unregisterOnSharedPreferenceChangeListener(calibrationListener)
+        super.onStop()
     }
 
     private fun dp(v: Int) = TypedValue.applyDimension(

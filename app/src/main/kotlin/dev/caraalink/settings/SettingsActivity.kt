@@ -27,15 +27,18 @@ class SettingsActivity : AppCompatActivity() {
         private val videoSettingKeys = setOf(
             "car_orientation", "video_resolution_mode", "video_resolution_custom_width",
             "video_resolution_custom_height", "video_frame_rate", "video_dpi_auto", "video_dpi_manual",
-            "aa_auto_crop", "video_downscale_720p",
+            "aa_auto_crop", "video_downscale_720p", "ui_size", "aa_fill_mode",
         )
+        private val handler = android.os.Handler(android.os.Looper.getMainLooper())
         private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key in videoSettingKeys) {
                 updateDpiSummary()
                 val reconnect = dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged
                 if (reconnect != null) {
                     Toast.makeText(requireContext(), "Reconectando Android Auto con el nuevo ajuste…", Toast.LENGTH_SHORT).show()
-                    reconnect()
+                    // A preset changes several keys at once; reconnect only once, after the last one.
+                    handler.removeCallbacksAndMessages(null)
+                    handler.postDelayed({ reconnect() }, 800)
                 }
             }
         }
@@ -53,6 +56,7 @@ class SettingsActivity : AppCompatActivity() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(dev.caraalink.R.xml.root_preferences, rootKey)
             updateDpiSummary()
+            setUpImageModes()
 
             findPreference<Preference>("developer_tools")?.setOnPreferenceClickListener {
                 startActivity(Intent(requireContext(), dev.caraalink.diagnostics.DeveloperToolsActivity::class.java))
@@ -64,6 +68,34 @@ class SettingsActivity : AppCompatActivity() {
             }
             findPreference<Preference>("check_for_updates_now")?.setOnPreferenceClickListener {
                 dev.caraalink.update.UpdateChecker.checkNow(requireContext(), manual = true)
+                true
+            }
+        }
+
+        /** Image mode presets over the existing resolution and frame rate settings. */
+        private fun setUpImageModes() {
+            val mode = findPreference<androidx.preference.ListPreference>("image_mode") ?: return
+            val downscale = findPreference<androidx.preference.SwitchPreferenceCompat>("video_downscale_720p") ?: return
+            val fps = findPreference<androidx.preference.ListPreference>("video_frame_rate") ?: return
+            val resolution = findPreference<androidx.preference.ListPreference>("video_resolution_mode") ?: return
+            mode.setOnPreferenceChangeListener { _, value ->
+                resolution.value = "auto" // a custom resolution would override the preset
+                downscale.isChecked = value != "sharp"
+                fps.value = if (value == "smooth") "60" else "30"
+                true
+            }
+            // Touching any of them by hand leaves the presets.
+            listOf(downscale, fps, resolution).forEach {
+                it.setOnPreferenceChangeListener { _, _ -> mode.value = "custom"; true }
+            }
+            findPreference<androidx.preference.ListPreference>("ui_size")?.setOnPreferenceChangeListener { _, _ ->
+                findPreference<androidx.preference.SwitchPreferenceCompat>("video_dpi_auto")?.isChecked = true
+                true
+            }
+            findPreference<Preference>("cal_reset")?.setOnPreferenceClickListener {
+                AppSettings.CALIBRATION_KEYS.forEach { key ->
+                    findPreference<androidx.preference.SeekBarPreference>(key)?.value = 0
+                }
                 true
             }
         }

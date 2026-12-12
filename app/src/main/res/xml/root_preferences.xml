@@ -1,5 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory android:title="Imagen">
+        <ListPreference
+            android:key="image_mode"
+            android:title="Modo de imagen"
+            android:entries="@array/image_mode_entries"
+            android:entryValues="@array/image_mode_values"
+            android:defaultValue="balanced"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="ui_size"
+            android:title="Tamaño de la interfaz"
+            android:entries="@array/ui_size_entries"
+            android:entryValues="@array/ui_size_values"
+            android:defaultValue="medium"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Calibrar pantalla">
+        <SeekBarPreference
+            android:key="cal_left"
+            android:title="Borde izquierdo"
+            android:max="150"
+            android:defaultValue="0"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true" />
+        <SeekBarPreference
+            android:key="cal_top"
+            android:title="Borde superior"
+            android:max="150"
+            android:defaultValue="0"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true" />
+        <SeekBarPreference
+            android:key="cal_right"
+            android:title="Borde derecho"
+            android:max="150"
+            android:defaultValue="0"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true" />
+        <SeekBarPreference
+            android:key="cal_bottom"
+            android:title="Borde inferior"
+            android:max="150"
+            android:defaultValue="0"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true" />
+        <Preference
+            android:key="cal_reset"
+            android:title="Restablecer bordes" />
+    </PreferenceCategory>
 
     <PreferenceCategory android:title="Video">
         <ListPreference

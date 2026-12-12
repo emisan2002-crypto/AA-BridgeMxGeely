@@ -17,6 +17,13 @@ object CarProfiles {
     /** Keys worth remembering per car; everything else in Settings is phone-wide, not car-specific. */
     private val PROFILE_KEYS = listOf(
         "car_orientation",
+        "image_mode",
+        "ui_size",
+        "video_downscale_720p",
+        "cal_left",
+        "cal_top",
+        "cal_right",
+        "cal_bottom",
         "video_resolution_mode",
         "video_resolution_custom_width",
         "video_resolution_custom_height",
@@ -42,6 +49,7 @@ object CarProfiles {
             when (val value = defaults.all[key]) {
                 is Boolean -> snapshot.put(key, value)
                 is String -> snapshot.put(key, value)
+                is Int -> snapshot.put(key, value)
                 null -> {}
                 else -> snapshot.put(key, value.toString())
             }
@@ -60,6 +68,7 @@ object CarProfiles {
             if (!snapshot.has(key)) continue
             when (val value = snapshot.get(key)) {
                 is Boolean -> editor.putBoolean(key, value)
+                is Int -> editor.putInt(key, value)
                 else -> editor.putString(key, value.toString())
             }
         }
