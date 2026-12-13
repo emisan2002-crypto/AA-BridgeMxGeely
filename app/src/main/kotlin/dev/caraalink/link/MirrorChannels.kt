@@ -63,9 +63,20 @@ interface MirrorStream {
 }
 
 /** A write waiting in a transport queue, stamped so [MirrorStream.backlogAgeMs] can tell how stale the link is. */
-class Queued(val bytes: ByteArray, val video: Boolean = true) {
+class Queued(val bytes: ByteArray, val video: Boolean = true, val first: Boolean = true) {
     private val at = System.nanoTime()
     fun ageMs() = (System.nanoTime() - at) / 1_000_000
+}
+
+/**
+ * Drops the queued messages none of whose chunks have left yet. Chunks at the head that continue
+ * a half-sent message stay: cutting it would shift the car's length-prefixed stream.
+ */
+internal fun dropUnstarted(queue: java.util.ArrayDeque<Queued>) {
+    val rest = ArrayList<Queued>()
+    while (queue.peek()?.first == false) rest.add(queue.poll()!!)
+    queue.clear()
+    queue.addAll(rest)
 }
 
 /** Callbacks from the mirror channels into [CarSession]. */

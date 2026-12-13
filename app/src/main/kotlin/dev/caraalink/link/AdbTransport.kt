@@ -45,7 +45,7 @@ class AdbTransport(
                 var off = 0
                 while (off < data.size) {
                     val n = minOf(maxData, data.size - off)
-                    queue.add(Queued(data.copyOfRange(off, off + n)))
+                    queue.add(Queued(data.copyOfRange(off, off + n), first = off == 0))
                     off += n
                 }
             }
@@ -54,7 +54,7 @@ class AdbTransport(
 
         override fun backlogAgeMs(): Long = synchronized(this) { queue.peek()?.ageMs() ?: 0L }
 
-        override fun clearBacklog() = synchronized(this) { queue.clear() }
+        override fun clearBacklog() = synchronized(this) { dropUnstarted(queue) }
 
         internal fun onRemoteOkay() {
             synchronized(this) { canSend = true }

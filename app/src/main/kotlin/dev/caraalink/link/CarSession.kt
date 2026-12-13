@@ -56,6 +56,7 @@ class CarSession(
     private var frameRequests = 0L
     private var pendingRequests = 0
     private var waitingForKey = true
+    private var lastKeyRequestAt = 0L
 
     fun start(): Boolean {
         val accessory = accessory ?: return false
@@ -518,6 +519,14 @@ class CarSession(
         if (framesSent <= 3 || framesSent % 300 == 0L) logger.log("frame sent #$framesSent (${frame.size} bytes)")
     }
 
+    /** One request is enough: every extra keyframe is a large frame on a link that is already behind. */
+    private fun requestRecoveryKeyFrame() {
+        val now = System.nanoTime()
+        if (lastKeyRequestAt != 0L && now - lastKeyRequestAt < KEY_REQUEST_GAP_NS) return
+        lastKeyRequestAt = now
+        encoder?.requestKeyFrame()
+    }
+
     private fun onEncodedFrame(data: ByteArray, isConfig: Boolean, isKey: Boolean) {
         framesEncoded++
         if (!isConfig) dev.caraalink.diagnostics.PerfStats.recordMirrorFrame(data.size)
@@ -534,7 +543,7 @@ class CarSession(
             if (waitingForKey) {
                 if (!isKey) {
                     dev.caraalink.diagnostics.PerfStats.mirrorFramesDropped++
-                    encoder?.requestKeyFrame()
+                    requestRecoveryKeyFrame()
                     return
                 }
                 waitingForKey = false
@@ -547,7 +556,7 @@ class CarSession(
                 }
                 if (pullQueue.size >= MAX_PULL_QUEUE) {
                     // Every later P-frame references this dropped one, so hold them all until a keyframe.
-                    if (!isKey) { waitingForKey = true; encoder?.requestKeyFrame(); return }
+                    if (!isKey) { waitingForKey = true; requestRecoveryKeyFrame(); return }
                     dev.caraalink.diagnostics.PerfStats.mirrorFramesDropped += pullQueue.size
                     pullQueue.clear()
                 }
@@ -555,8 +564,10 @@ class CarSession(
                 return
             }
             if (stream.backlogAgeMs() > MAX_PUSH_LAG_MS) {
-                if (!isKey) { waitingForKey = true; encoder?.requestKeyFrame(); return }
+                if (!isKey) { waitingForKey = true; requestRecoveryKeyFrame(); return }
                 stream.clearBacklog()
+                // The dropped messages may have carried the codec config.
+                configSent = false
             }
             sendFrameLocked(stream, data)
         }
@@ -569,6 +580,7 @@ class CarSession(
         private const val ENCODER_STALL_MS = 200L
         /** A frame queued longer than this means the car fell behind: skip ahead to a fresh keyframe. */
         private const val MAX_PUSH_LAG_MS = 150L
+        private const val KEY_REQUEST_GAP_NS = 500_000_000L
         private const val AA_WATCHDOG_CHECK_MS = 5_000L
         private const val AA_WATCHDOG_STALL_MS = 10_000L
         private const val AA_WATCHDOG_STARTUP_MS = 60_000L

@@ -90,7 +90,7 @@ class AaCarPresentation(
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> 1
                 MotionEvent.ACTION_MOVE -> {
                     val now = android.os.SystemClock.uptimeMillis()
-                    if (now - lastMoveAt < 30) return@setOnTouchListener true
+                    if (now - lastMoveAt < 16) return@setOnTouchListener true
                     lastMoveAt = now
                     2
                 }

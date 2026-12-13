@@ -34,6 +34,9 @@ class CarVideoEncoder(
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, bitRate)
             setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+            // KEY_FRAME_RATE is only a hint for surface input: without a cap, 60 fps from Android Auto
+            // reaches a car that asked for 30. The margin keeps a jittery on-rate source whole.
+            setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, fps * 1.1f)
             // CarbitLink's values: a keyframe every 3 s, and repeats only on a screen static for 100 ms.
             // Repeating every frame interval can slip copies between AA's frames and overflow the pull queue.
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 3)
@@ -82,7 +85,7 @@ class CarVideoEncoder(
         } catch (e: Exception) {
             // Some encoders reject the baseline/level/low-latency hints; retry plain.
             log("encoder configure with hints failed, retrying plain: $e")
-            listOf(MediaFormat.KEY_PROFILE, MediaFormat.KEY_LEVEL, MediaFormat.KEY_LOW_LATENCY).forEach { format.removeKey(it) }
+            listOf(MediaFormat.KEY_PROFILE, MediaFormat.KEY_LEVEL, MediaFormat.KEY_LOW_LATENCY, MediaFormat.KEY_MAX_FPS_TO_ENCODER).forEach { format.removeKey(it) }
             codec.reset()
             codec.setCallback(callback, handler)
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)

@@ -68,8 +68,9 @@ class AaTlsChannel(
         body.copyInto(plain, 2)
         val cipher = wrap(plain)
         val frame = AaFraming.frame(channelId, AaFraming.FRAME_BULK, AaFraming.ENCRYPTION_ENCRYPTED, messageType, cipher)
-        // One ack per video/audio frame is dozens of lines a second; failures are still logged by the caller.
-        if (messageId != AaFraming.MSG_AV_MEDIA_ACK) {
+        // Acks and touch reports are dozens of lines a second; failures are still logged by the caller.
+        val touch = channelId == AaServiceDiscovery.CHANNEL_INPUT_SOURCE && messageId == AaFraming.MSG_INPUT_REPORT
+        if (messageId != AaFraming.MSG_AV_MEDIA_ACK && !touch) {
             logger.log(
                 "TX ${AaFraming.controlMessageName(messageId)} on ${AaFraming.channelName(channelId)} " +
                     "encrypted plain=${plain.size}B cipher=${cipher.size}B",
